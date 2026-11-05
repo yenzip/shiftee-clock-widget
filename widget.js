@@ -87,15 +87,18 @@
     // 기억한 장소로 자동 선택됐으면 장소 관련 줄 전부 숨김
     P + '.sft-w-area-auto .modal-body { display: none !important; }' +
     P + '.sft-w-area-auto .modal-footer { padding-top: 16px !important; }' +
-    // 오류창
-    P + '.swal2-container { top: ' + CARD_H + 'px !important; padding: 0 !important; background: transparent !important; }' +
+    // 오류창: 카드 바로 아래에 붙임 (전엔 높이가 창 전체라 가운데 정렬된 창이 아래로 밀려 버튼이 잘렸음)
+    P + '.swal2-container { display: block !important; top: ' + CARD_H + 'px !important; bottom: 0 !important; height: auto !important; padding: 0 !important; background: transparent !important; }' +
     P + '.swal2-popup { width: 100% !important; margin: 0 !important; padding: 14px 18px 16px !important; border-radius: 0 !important; animation: none !important; font-family: ' + FONT + '; }' +
+    P + '.swal2-modal::before { display: none !important; }' + // 시프티의 오류창 위 빨간 띠 → 대신 문구를 빨간 글씨로
+    P + '.sft-error-alert .swal2-html-container { color: #dc2626 !important; }' +
     P + '.swal2-icon { display: none !important; }' +
     P + '.swal2-title { font-size: 15px !important; font-weight: 600 !important; text-align: left !important; color: #111827 !important; margin: 0 0 6px !important; padding: 0 !important; }' +
     P + '.swal2-html-container { font-size: 13px !important; text-align: left !important; color: #374151 !important; margin: 0 !important; padding: 0 !important; }' +
     P + '.swal2-actions { display: grid !important; grid-template-columns: 1fr; gap: 8px; width: 100%; margin: 14px 0 0 !important; }' +
     P + '.swal2-styled { margin: 0 !important; border-radius: 8px !important; font-size: 14px !important; font-weight: 600 !important; padding: 8px 0 !important; box-shadow: none !important; }' +
-    P + '.swal2-confirm { background: ' + GREEN + ' !important; }';
+    // 오류·안내창의 [확인]은 닫기 버튼이라 진회색 (시프티 btn-danger의 빨간 테두리·최소 폭도 해제)
+    P + '.swal2-confirm { background: ' + DARK + ' !important; border-color: ' + DARK + ' !important; min-width: 0 !important; width: 100% !important; }';
 
   var DAYS = '일월화수목금토', last = '', t0 = Date.now();
   function pad(n) { return (n < 10 ? '0' : '') + n; }
