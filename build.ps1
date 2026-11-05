@@ -21,7 +21,7 @@ Copy-Item "$wv\lib\net462\Microsoft.Web.WebView2.Core.dll", "$wv\lib\net462\Micr
 
 # Windows 기본 .NET Framework 컴파일러 (C# 5 문법까지) → .NET SDK 설치 불필요
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /target:winexe /platform:x64 `
-    /out:"$out\ShifteeWidget.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /r:Microsoft.CSharp.dll `
+    /out:"$out\ShifteeWidget.exe" /win32icon:"$root\ShifteeWidget.ico" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /r:Microsoft.CSharp.dll `
     /r:"$out\Microsoft.Web.WebView2.Core.dll" /r:"$out\Microsoft.Web.WebView2.WinForms.dll" "$root\Program.cs"
 if ($LASTEXITCODE) { throw "build failed" }
 

@@ -162,6 +162,7 @@ PC를 켜면 화면 오른쪽 위에 작은 카드가 뜨고, **토글 한 번�
 | `Program.cs` | 창(WinForms + WebView2): 창 크기·위치, 트레이, 단일 실행, 절전·잠금 해제 새로고침, 삭제. Windows에 스스로 등록하는 동작은 없음(백신 오탐 방지) |
 | `widget.js` | 시프티 페이지에 주입하는 스크립트: 시프티 화면을 숨기고 카드·토글·확인창만 다시 꾸밈 |
 | `build.ps1` | 빌드 → `bin\` (실행용), `dist\ShifteeWidget-<버전>.zip` (배포용. 버전은 `Program.cs`의 `AssemblyVersion`) |
+| `ShifteeWidget.ico` | exe 아이콘(파란 S). 빌드할 때 exe에 들어가고, 트레이 아이콘도 이것을 씀 |
 | `docs/images/` | README 스크린샷 |
 
 ### 빌드

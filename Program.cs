@@ -3,7 +3,6 @@
 using System;
 using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -16,6 +15,7 @@ using Microsoft.Win32;
 
 // 릴리스할 때 CHANGELOG.md와 함께 올림. 트레이 아이콘 툴팁과 exe 속성(파일 버전)에 표시됨
 [assembly: System.Reflection.AssemblyVersion("1.4.0")]
+[assembly: System.Reflection.AssemblyTitle("Shiftee 출퇴근")] // 작업 관리자·exe 속성의 '파일 설명'
 
 class ShifteeWidget : Form
 {
@@ -42,7 +42,7 @@ class ShifteeWidget : Form
     ShifteeWidget()
     {
         Text = AppName;
-        Icon = MakeIcon();
+        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); // build.ps1이 exe에 넣은 ShifteeWidget.ico
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         MaximizeBox = false; // 창 메뉴의 최대화·최소화 항목 비활성 (더블클릭 최대화는 WndProc에서 막음)
@@ -291,22 +291,6 @@ class ShifteeWidget : Form
         TopMost = true; // 다른 창 뒤에 있어도 맨 앞으로
         TopMost = false;
         Activate();
-    }
-
-    static Icon MakeIcon()
-    {
-        using (var bmp = new Bitmap(32, 32))
-        using (var g = Graphics.FromImage(bmp))
-        using (var font = new Font("Segoe UI", 16, FontStyle.Bold, GraphicsUnit.Pixel))
-        using (var fmt = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-        using (var blue = new SolidBrush(Color.FromArgb(0x1A, 0x56, 0xDB)))
-        {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-            g.FillEllipse(blue, 1, 1, 30, 30);
-            g.DrawString("S", font, Brushes.White, new RectangleF(0, 0, 32, 32), fmt);
-            return Icon.FromHandle(bmp.GetHicon());
-        }
     }
 
     [DllImport("user32.dll")]
