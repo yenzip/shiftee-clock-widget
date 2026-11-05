@@ -26,23 +26,15 @@ class ShifteeWidget : Form
     static readonly string DataDir = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ShifteeWidget");
     static readonly string PosFile = Path.Combine(DataDir, "position.txt"); // 위젯 오른쪽 위 꼭짓점 "x,y"
-    const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-
-    static bool AutoStart
-    {
-        get { using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) return k != null && k.GetValue("ShifteeWidget") != null; }
-        set
-        {
-            using (var k = Registry.CurrentUser.CreateSubKey(RunKey))
-                if (value) k.SetValue("ShifteeWidget", "\"" + Application.ExecutablePath + "\"");
-                else k.DeleteValue("ShifteeWidget", false);
-        }
-    }
+    // 위젯은 Windows에 스스로 아무것도 등록하지 않음(자동 실행·시작 메뉴). 서명 없는 exe가 자동 실행에 자기를 등록하면
+    // 백신(V3 등)이 악성 행위(Persistence/AutoRun)로 차단함 → 자동 실행은 사용자가 시작 프로그램 폴더에 바로가기를 넣음
+    const string LegacyRunKey = @"Software\Microsoft\Windows\CurrentVersion\Run"; // 1.3.0까지 쓰던 자동 실행 등록 (삭제할 때 지움)
+    static readonly string LegacyStartMenuLnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), AppName + ".lnk");
 
     readonly WebView2 web = new WebView2();
     readonly NotifyIcon tray = new NotifyIcon();
     readonly float scale;
-    static bool firstRun;
+    static bool firstRun = !Directory.Exists(DataDir); // WebView2가 폴더를 만들기 전에 판단
     Point? anchor = LoadAnchor(); // 드래그로 옮긴 위치. null이면 화면 오른쪽 위
     Size modeSize; // 현재 모드의 96dpi 기준 크기
     bool quitting;
@@ -67,9 +59,7 @@ class ShifteeWidget : Form
         tray.ContextMenuStrip = new ContextMenuStrip();
         tray.ContextMenuStrip.Items.Add("열기", null, delegate { ShowWidget(); });
         tray.ContextMenuStrip.Items.Add("새로고침", null, delegate { if (web.CoreWebView2 != null) web.CoreWebView2.Navigate(StartUrl); });
-        var auto = new ToolStripMenuItem("Windows 시작 시 자동 실행") { Checked = AutoStart, CheckOnClick = true };
-        auto.CheckedChanged += delegate { AutoStart = auto.Checked; };
-        tray.ContextMenuStrip.Items.Add(auto);
+        tray.ContextMenuStrip.Items.Add("시작 프로그램 폴더 열기", null, delegate { OpenStartupFolders(); });
         tray.ContextMenuStrip.Items.Add("위치 초기화 (오른쪽 위)", null, delegate { SaveAnchor(null); SetMode(modeSize); });
         tray.ContextMenuStrip.Items.Add("출퇴근 장소 다시 고르기", null, delegate { ForgetArea(); });
         tray.ContextMenuStrip.Items.Add(new ToolStripSeparator());
@@ -77,6 +67,7 @@ class ShifteeWidget : Form
         tray.ContextMenuStrip.Items.Add("종료", null, delegate { quitting = true; Close(); });
         tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) ShowWidget(); };
         tray.Visible = true;
+        if (firstRun) tray.ShowBalloonTip(10000, AppName, "PC를 켤 때 자동으로 실행하려면 이 아이콘을 우클릭 → '시작 프로그램 폴더 열기'를 누르세요.", ToolTipIcon.Info);
 
         // 절전 해제(데스크톱) / 잠금 해제(모던 스탠바이 노트북은 절전 해제 알림이 안 옴) 때 새로고침
         // → 풀린 로그인은 바로 로그인 화면으로, 휴대폰으로 찍은 출퇴근은 토글에 반영
@@ -104,52 +95,50 @@ class ShifteeWidget : Form
         tray.ShowBalloonTip(3000, AppName, "다음 출퇴근 때 장소를 다시 고릅니다.", ToolTipIcon.Info);
     }
 
-    static readonly string StartMenuLnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), AppName + ".lnk");
-    static readonly string[] AppFiles = { "ShifteeWidget.exe", "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll", "WebView2Loader.dll", "widget.js" };
+    static readonly string StartupDir = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
 
-    // 트레이 '위젯 삭제': 자동 실행·시작 메뉴·로그인 정보·위젯 파일을 지우고 종료 (시프티 출퇴근 기록은 그대로)
-    void Uninstall()
+    // 트레이 '시작 프로그램 폴더 열기': 시작 프로그램 폴더와 위젯 폴더(exe 선택)를 열어 사용자가 바로가기를 넣게 함
+    void OpenStartupFolders()
     {
-        if (MessageBox.Show("위젯을 삭제할까요?\n\n자동 실행, 시작 메뉴 바로가기, 로그인 정보, 위젯 파일이 지워집니다.\n(시프티 출퇴근 기록에는 영향 없음)",
-                AppName, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-        try { AutoStart = false; } catch (Exception) { }
-        try { File.Delete(StartMenuLnk); } catch (Exception) { }
-        // 실행 중인 exe와 WebView2가 잡고 있는 로그인 폴더는 종료 후에만 지워져서, 정리 작업을 따로 띄우고 종료
-        string script = CleanupScript(Process.GetCurrentProcess().Id, DataDir, Application.StartupPath);
-        Process.Start(new ProcessStartInfo("powershell.exe",
-            "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + Convert.ToBase64String(Encoding.Unicode.GetBytes(script)))
-            { UseShellExecute = false, CreateNoWindow = true });
-        quitting = true;
-        Close();
-    }
-
-    // 위젯 폴더는 이름을 아는 위젯 파일만 지우고, 비었을 때만 폴더 삭제 (바탕화면 등에 풀어 둬도 다른 파일은 안전)
-    static string CleanupScript(int pid, string dataDir, string appDir)
-    {
-        Func<string, string> q = s => "'" + s.Replace("'", "''") + "'";
-        return "$ErrorActionPreference = 'SilentlyContinue'\n" +
-            "Wait-Process -Id " + pid + "\n" +
-            "$data = " + q(dataDir) + "; $dir = " + q(appDir) + "\n" +
-            // WebView2 브라우저 프로세스가 로그인 폴더를 놓을 때까지 몇 초 걸릴 수 있어 재시도
-            "for ($i = 0; $i -lt 15 -and (Test-Path -LiteralPath $data); $i++) { Remove-Item -LiteralPath $data -Recurse -Force; if (Test-Path -LiteralPath $data) { Start-Sleep 1 } }\n" +
-            "foreach ($f in " + string.Join(",", Array.ConvertAll(AppFiles, f => q(f))) + ") { Remove-Item -LiteralPath (Join-Path $dir $f) -Force }\n" +
-            "if (-not (Get-ChildItem -LiteralPath $dir -Force)) { Remove-Item -LiteralPath $dir -Force }\n";
-    }
-
-    // 시작 메뉴에 "Shiftee 출퇴근" 등록 → 종료한 뒤엔 검색해서 다시 실행 (exe를 옮겼으면 경로 갱신)
-    static void UpdateStartMenuShortcut()
-    {
-        string lnk = StartMenuLnk;
-        if (!firstRun && !File.Exists(lnk)) return; // 사용자가 지운 건 다시 안 만듦
         try
         {
-            dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
-            dynamic s = shell.CreateShortcut(lnk);
-            s.TargetPath = Application.ExecutablePath;
-            s.WorkingDirectory = Application.StartupPath;
-            s.Save();
+            Process.Start("explorer.exe", "\"" + StartupDir + "\"");
+            Process.Start("explorer.exe", "/select,\"" + Application.ExecutablePath + "\"");
         }
-        catch (Exception) { } // 바로가기가 없어도 위젯은 동작
+        catch (Exception) { }
+        tray.ShowBalloonTip(15000, AppName, "ShifteeWidget.exe를 마우스 오른쪽 버튼으로 시작 프로그램 폴더에 끌어다 놓고 '여기에 바로 가기 만들기'를 고르세요.", ToolTipIcon.Info);
+    }
+
+    // 트레이 '위젯 삭제': 로그인 정보·저장된 위치·장소 기억과 자동 실행 바로가기를 지우고 종료 (시프티 출퇴근 기록은 그대로)
+    // 숨은 스크립트 없이 위젯 안에서 직접 지움(백신 오탐 방지). 실행 중인 exe가 든 위젯 폴더는 마지막에 사용자가 지움
+    async void Uninstall()
+    {
+        if (MessageBox.Show("위젯을 삭제할까요?\n\n로그인 정보와 자동 실행 바로가기가 지워집니다. 위젯 폴더는 마지막에 직접 지우면 됩니다.\n(시프티 출퇴근 기록에는 영향 없음)",
+                AppName, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        try { foreach (string lnk in Directory.GetFiles(StartupDir, "*ShifteeWidget*.lnk")) File.Delete(lnk); } catch (Exception) { }
+        try { File.Delete(LegacyStartMenuLnk); } catch (Exception) { }
+        try { using (var k = Registry.CurrentUser.OpenSubKey(LegacyRunKey, true)) if (k != null) k.DeleteValue("ShifteeWidget", false); } catch (Exception) { }
+
+        // WebView2 브라우저 프로세스가 로그인 폴더를 놓아야 지워짐 → 닫고 끝날 때까지 기다린 뒤 삭제
+        var exited = new TaskCompletionSource<bool>();
+        if (web.CoreWebView2 != null) web.CoreWebView2.Environment.BrowserProcessExited += (s, a) => exited.TrySetResult(true);
+        else exited.TrySetResult(true);
+        Controls.Remove(web);
+        web.Dispose();
+        await Task.WhenAny(exited.Task, Task.Delay(5000));
+        for (int i = 0; i < 10 && Directory.Exists(DataDir); i++)
+        {
+            try { Directory.Delete(DataDir, true); } catch (Exception) { }
+            if (Directory.Exists(DataDir)) await Task.Delay(500); // C# 5는 catch 안에서 await 불가
+        }
+
+        string folder = Application.StartupPath;
+        MessageBox.Show(Directory.Exists(DataDir)
+            ? "로그인 정보를 다 지우지 못했습니다. 이 폴더를 직접 지워 주세요:\n" + DataDir + "\n\n그다음 위젯 폴더를 지우면 끝납니다:\n" + folder
+            : "로그인 정보를 지웠습니다.\n\n마지막으로 위젯 폴더를 지우면 끝납니다:\n" + folder, AppName);
+        try { Process.Start("explorer.exe", "/select,\"" + folder + "\""); } catch (Exception) { }
+        quitting = true;
+        Close();
     }
 
     // 테두리 없는 창에도 그림자
@@ -329,14 +318,10 @@ class ShifteeWidget : Form
         bool isNew;
         using (new Mutex(true, "ShifteeWidget.SingleInstance", out isNew))
         {
-            // 이미 떠 있으면 새로 띄우지 않고 그 위젯을 맨 앞으로 (시작 메뉴에서 다시 열었을 때)
+            // 이미 떠 있으면 새로 띄우지 않고 그 위젯을 맨 앞으로 (exe나 바로가기를 다시 실행했을 때)
             var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, "ShifteeWidget.Show");
             if (!isNew) { showEvent.Set(); return; }
 
-            // 첫 실행이면 자동 실행 등록. 켜져 있으면 exe를 옮겼을 때를 위해 경로 갱신 (끄기는 트레이 메뉴)
-            firstRun = !Directory.Exists(DataDir);
-            if (firstRun || AutoStart) AutoStart = true;
-            UpdateStartMenuShortcut();
             SetProcessDPIAware(); // 고해상도 모니터에서 흐릿하게 보이지 않도록
             Application.EnableVisualStyles();
             var form = new ShifteeWidget();
