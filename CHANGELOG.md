@@ -5,6 +5,18 @@
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-11-05
+
+**토글 한 번으로 출퇴근**하는 버전입니다. 그리고 V3가 위젯을 차단하던 문제를 고쳤습니다.
+
+업데이트하는 방법은 다음과 같습니다.
+1. 트레이 메뉴에서 **종료**합니다.
+2. 새 zip의 `ShifteeWidget` 폴더로 덮어쓰고 실행합니다. 다시 로그인하지 않아도 됩니다.
+
+PC를 켤 때 자동 실행은 경우에 따라 다릅니다.
+- **예전 버전으로 이미 자동 실행되던 분:** 그대로 동작합니다.
+- **처음 설치하거나 V3에 막혔던 분:** 트레이 **시작 프로그램 폴더 열기**로 바로가기를 한 번 넣어 주세요.
+
 ### 보안
 - **위젯이 더 이상 Windows 자동 실행이나 시작 메뉴에 스스로 등록하지 않습니다.** 1.3.0까지는 처음 실행될 때 자동 실행(레지스트리 Run)에 스스로 등록했는데, V3가 이를 `Persistence/MDP.AutoRun`으로 보고 실행을 차단했습니다.
   - 자동 실행은 트레이의 **시작 프로그램 폴더 열기**로 사용자가 바로가기를 한 번 넣어 설정합니다. 처음 실행하면 트레이 알림으로 안내합니다.
@@ -91,7 +103,8 @@
 - 부팅 직후 네트워크가 없으면 5초마다 다시 시도합니다.
 - WebView2 런타임이 없으면 오류 창에 설치 링크를 안내합니다.
 
-[Unreleased]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/yenzip/emro-shiftee-clock-widget/releases/tag/v1.1.0

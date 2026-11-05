@@ -15,7 +15,7 @@ using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Win32;
 
 // 릴리스할 때 CHANGELOG.md와 함께 올림. 트레이 아이콘 툴팁과 exe 속성(파일 버전)에 표시됨
-[assembly: System.Reflection.AssemblyVersion("1.3.0")]
+[assembly: System.Reflection.AssemblyVersion("1.4.0")]
 
 class ShifteeWidget : Form
 {
