@@ -10,6 +10,7 @@
   // 목록은 시프티가 현재 IP에서 허용된 장소만 보여주므로, 근무지가 바뀌어 목록에 없으면 다시 물어본다.
   var AREA_KEY = 'sftWidgetArea'; // Program.cs AreaKey와 같아야 함 (트레이 '출퇴근 장소 다시 고르기'가 지움)
   var CARD_H = 64;              // Program.cs CompactSize 높이와 같아야 함
+  var FULL_H = 640;             // Program.cs FullSize 높이(창 최대 높이)와 같아야 함
 
   var W = 'html.sft-widget ', P = 'html.sft-popup ', BTN = W + 'sft-clock-in-out-button ';
   // 한글·숫자 모두 Pretendard로 통일 (PC에 없으니 CDN에서. 오프라인이면 맑은 고딕으로 대체)
@@ -57,13 +58,16 @@
     // 시프티가 출퇴근 확인창에 min-width: 400px를 걸어 둠 → 카드 폭에 맞춤
     P + '.modal-dialog { margin: 0 !important; max-width: none !important; min-width: 0 !important; width: 100% !important; min-height: 0 !important;' +
     ' align-items: flex-start !important; transform: none !important; transition: none !important; }' +
-    P + '.modal-content { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: #fff !important; font-family: ' + FONT + '; }' +
+    // 창 최대 높이를 넘으면(장소가 아주 많을 때) 제목·버튼은 두고 본문(장소 칩)만 스크롤
+    P + '.modal-content { max-height: ' + (FULL_H - CARD_H) + 'px; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: #fff !important; font-family: ' + FONT + '; }' +
     P + '.modal-header { border-bottom: 0 !important; padding: 14px 18px 0 !important; }' +
     P + '.modal-header .close { display: none !important; }' +
     P + '.modal-title { font-size: 15px !important; font-weight: 600 !important; letter-spacing: -0.2px; color: #111827 !important; margin: 0 !important; }' +
     P + '.modal-title[data-sft-title] { font-size: 0 !important; }' +
     P + '.modal-title[data-sft-title]::after { content: attr(data-sft-title); font-size: 15px; }' +
-    P + '.modal-body { padding: 10px 18px 0 !important; font-size: 13px; color: #374151; }' +
+    P + '.modal-body { padding: 10px 18px 0 !important; font-size: 13px; color: #374151; min-height: 0; overflow-y: auto; }' +
+    P + '.modal-body::-webkit-scrollbar { width: 6px; }' +
+    P + '.modal-body::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }' +
     P + '.modal-body p { margin: 0 0 6px !important; }' +
     P + '.modal-footer { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; border-top: 0 !important; padding: 14px 18px 16px !important; }' +
     P + '.modal-footer > * { margin: 0 !important; width: 100% !important; min-width: 0 !important; }' +
@@ -75,7 +79,7 @@
     P + '.modal .btn-tertiary, ' + P + '.modal .btn-secondary { background: #f3f4f6 !important; border-color: #f3f4f6 !important; color: #374151 !important; }' +
     // 장소 선택(기억한 장소가 없거나 목록에 없을 때만 보임): 카드 톤의 칩
     P + '.modal .sft-radio-container { display: flex !important; flex-wrap: wrap; gap: 6px; margin: 0 !important; }' +
-    P + '.modal .sft-radio-label { display: inline-flex !important; align-items: center; margin: 0 6px 6px 0 !important; padding: 5px 10px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 13px; color: #374151; cursor: pointer; }' +
+    P + '.modal .sft-radio-label { display: inline-flex !important; align-items: center; margin: 0 !important; padding: 5px 10px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 13px; color: #374151; cursor: pointer; }' +
     P + '.modal .sft-radio-label:has(input:checked) { border-color: ' + GREEN + '; background: #f0fdf4; color: #15803d; font-weight: 600; }' +
     P + '.modal .sft-radio-label input { position: absolute !important; opacity: 0 !important; pointer-events: none; }' +
     P + '.modal .sft-radio-label span { margin: 0 !important; }' +
