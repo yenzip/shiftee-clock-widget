@@ -308,6 +308,15 @@ class ShifteeWidget : Form
 
             SetProcessDPIAware(); // 고해상도 모니터에서 흐릿하게 보이지 않도록
             Application.EnableVisualStyles();
+            // exe만 시작 프로그램 폴더 등에 복사하면 옆에 DLL이 없어 생성자에서 아무 표시 없이 죽음 → 이유를 알려 줌
+            if (!File.Exists(Path.Combine(Application.StartupPath, "Microsoft.Web.WebView2.Core.dll")))
+            {
+                MessageBox.Show("위젯 폴더 밖에서 실행되어 시작할 수 없습니다.\n" + Application.ExecutablePath +
+                    "\n\n이 exe는 복사본입니다. 지운 뒤, 위젯 폴더의 ShifteeWidget.exe를 마우스 오른쪽 버튼으로 시작 프로그램 폴더에 끌어다 놓고 '여기에 바로 가기 만들기'를 고르세요.",
+                    AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                try { Process.Start("explorer.exe", "/select,\"" + Application.ExecutablePath + "\""); } catch (Exception) { }
+                return;
+            }
             var form = new ShifteeWidget();
             new Thread(() =>
             {
