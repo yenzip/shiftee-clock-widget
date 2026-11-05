@@ -115,7 +115,13 @@ class ShifteeWidget : Form
     {
         if (MessageBox.Show("위젯을 삭제할까요?\n\n로그인 정보와 자동 실행 바로가기가 지워집니다. 위젯 폴더는 마지막에 직접 지우면 됩니다.\n(시프티 출퇴근 기록에는 영향 없음)",
                 AppName, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-        try { foreach (string lnk in Directory.GetFiles(StartupDir, "*ShifteeWidget*.lnk")) File.Delete(lnk); } catch (Exception) { }
+        string startupLeft = null; // 못 지운 자동 실행 항목 → 마지막 안내창에 알림 (조용히 넘어가면 PC를 켤 때 계속 실행됨)
+        try
+        {
+            foreach (string f in Directory.GetFiles(StartupDir, "*ShifteeWidget*")) // 바로가기 + 실수로 복사해 넣은 exe
+                try { File.Delete(f); } catch (Exception ex) { startupLeft = f + "\n(" + ex.Message + ")"; }
+        }
+        catch (Exception) { }
         try { File.Delete(LegacyStartMenuLnk); } catch (Exception) { }
         try { using (var k = Registry.CurrentUser.OpenSubKey(LegacyRunKey, true)) if (k != null) k.DeleteValue("ShifteeWidget", false); } catch (Exception) { }
 
@@ -133,9 +139,12 @@ class ShifteeWidget : Form
         }
 
         string folder = Application.StartupPath;
-        MessageBox.Show(Directory.Exists(DataDir)
+        string msg = Directory.Exists(DataDir)
             ? "로그인 정보를 다 지우지 못했습니다. 이 폴더를 직접 지워 주세요:\n" + DataDir + "\n\n그다음 위젯 폴더를 지우면 끝납니다:\n" + folder
-            : "로그인 정보를 지웠습니다.\n\n마지막으로 위젯 폴더를 지우면 끝납니다:\n" + folder, AppName);
+            : "로그인 정보를 지웠습니다.\n\n마지막으로 위젯 폴더를 지우면 끝납니다:\n" + folder;
+        if (startupLeft != null) msg = "자동 실행 바로가기를 지우지 못했습니다. 직접 지워 주세요:\n" + startupLeft + "\n\n" + msg;
+        MessageBox.Show(msg, AppName);
+        if (startupLeft != null) try { Process.Start("explorer.exe", "\"" + StartupDir + "\""); } catch (Exception) { }
         try { Process.Start("explorer.exe", "/select,\"" + folder + "\""); } catch (Exception) { }
         quitting = true;
         Close();
