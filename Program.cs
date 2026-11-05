@@ -184,6 +184,15 @@ class ShifteeWidget : Form
     [DllImport("dwmapi.dll")]
     static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 
+    // 기본 브라우저로 시프티 열기. 페이지가 보낸 값이라 https://shiftee.io 주소만 허용
+    static void OpenShifteeInBrowser(string url)
+    {
+        Uri u;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out u) || u.Scheme != Uri.UriSchemeHttps || u.Host != "shiftee.io") return;
+        try { Process.Start(new ProcessStartInfo(u.AbsoluteUri) { UseShellExecute = true }); }
+        catch (Exception) { }
+    }
+
     // widget.js가 보내는 모드: "compact" | "popup:<높이>" (카드 폭 그대로 아래로 늘림) | "full"
     void OnModeMessage(string m)
     {
@@ -248,7 +257,12 @@ class ShifteeWidget : Form
 
             await core.AddScriptToExecuteOnDocumentCreatedAsync(
                 File.ReadAllText(Path.Combine(Application.StartupPath, "widget.js")));
-            core.WebMessageReceived += (s, a) => OnModeMessage(a.TryGetWebMessageAsString());
+            core.WebMessageReceived += (s, a) =>
+            {
+                string m = a.TryGetWebMessageAsString();
+                if (m.StartsWith("open:")) OpenShifteeInBrowser(m.Substring(5)); // 오류창 [근무일정 생성 요청]
+                else OnModeMessage(m);
+            };
 
             // 부팅 직후 네트워크가 아직 안 잡혔으면 5초 뒤 다시 시도
             core.NavigationCompleted += async (s, a) =>
