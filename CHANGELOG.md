@@ -5,6 +5,16 @@
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-11-06
+
+**시작 프로그램에 넣었는데 PC를 켜면 위젯이 안 뜨는** 경우를 알려 주는 버전입니다. 기능은 1.4.1과 같습니다.
+
+업데이트하는 방법은 다음과 같습니다.
+1. 트레이 메뉴에서 **종료**합니다.
+2. 새 zip의 `ShifteeWidget` 폴더로 덮어쓰고 실행합니다. 다시 로그인하지 않아도 됩니다.
+
+시작 프로그램 폴더의 `ShifteeWidget`이 탐색기에서 유형 **응용 프로그램**으로 보이면 exe 복사본입니다. 지우고 바로가기를 다시 만드세요(README 설치 5단계).
+
 ### 수정
 - **시작 프로그램 폴더에 바로가기 대신 `ShifteeWidget.exe`를 복사해 넣으면 PC를 켤 때 위젯이 아무 표시 없이 뜨지 않던 문제.** 이제 왜 안 되는지와 바로가기 만드는 방법을 알려 주는 창이 뜨고, 그 복사본이 있는 폴더가 열립니다.
 
@@ -119,7 +129,8 @@ PC를 켤 때 자동 실행은 경우에 따라 다릅니다.
 - 부팅 직후 네트워크가 없으면 5초마다 다시 시도합니다.
 - WebView2 런타임이 없으면 오류 창에 설치 링크를 안내합니다.
 
-[Unreleased]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.4.2...HEAD
+[1.4.2]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.2.0...v1.3.0
