@@ -100,11 +100,16 @@
   var DAYS = '일월화수목금토', last = '', t0 = Date.now();
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function savedArea() { try { return localStorage.getItem(AREA_KEY); } catch (e) { return null; } }
-  // 기억한 장소가 목록에 있으면 자동 선택하고 장소 줄을 숨김. 없으면(처음, 근무지 바뀜) 그대로 둬서 고르게 함
+  // 출퇴근 장소 창 (다른 시프티 창의 선택지는 건드리지 않음)
+  var AREA_MODALS = ['SFT-CLOCK-OUT-MODAL', 'SFT-SELECT-AREA-MODAL-FOR-CLOCK-IN-OUT'];
+  function isAreaModal(m) { return !!m && AREA_MODALS.indexOf(m.tagName) >= 0; }
+  // 장소 정책: 1곳뿐이면 묻지 않음(기억은 그대로) / 여러 곳이면 기억한 장소가 목록에 있을 때 자동 선택
+  //          / 그 밖(처음, 근무지 바뀜)은 그대로 둬서 한 번 고르게 함. 자동 선택되면 장소 줄을 숨김
   function autoArea(modal) {
-    var saved = savedArea();
-    if (!saved) return;
-    var pick = [].filter.call(modal.querySelectorAll('.sft-radio-label'), function (l) { return l.textContent.trim() === saved; })[0];
+    if (!isAreaModal(modal)) return;
+    var labels = modal.querySelectorAll('.sft-radio-label'), saved = savedArea();
+    var pick = labels.length === 1 ? labels[0]
+      : saved && [].filter.call(labels, function (l) { return l.textContent.trim() === saved; })[0];
     if (!pick) return;
     var input = pick.querySelector('input[type=radio]');
     if (input && !input.checked) input.click(); // 시프티(Angular) 클릭 핸들러로 선택값 반영
@@ -188,9 +193,12 @@
     requestAnimationFrame(function () { queued = false; tick(); });
   }
   // [출근하기]/[퇴근하기]를 누르는 순간 선택된 장소를 기억 ([닫기]면 기억 안 함)
+  // 장소가 1곳뿐이던 경우는 기억을 건드리지 않음 → 현장(1곳)에 다녀와도 본사에서 고른 장소가 남음
   document.addEventListener('click', function (e) {
     var btn = e.target.closest && e.target.closest('.modal.show .modal-footer .btn-primary');
-    var checked = btn && btn.closest('.modal').querySelector('.sft-radio-label input:checked');
+    var modal = btn && btn.closest('.modal');
+    if (!isAreaModal(modal) || modal.querySelectorAll('.sft-radio-label').length < 2) return;
+    var checked = modal.querySelector('.sft-radio-label input:checked');
     if (checked) try { localStorage.setItem(AREA_KEY, checked.closest('.sft-radio-label').textContent.trim()); } catch (err) { }
   }, true);
 

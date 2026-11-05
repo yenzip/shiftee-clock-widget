@@ -5,6 +5,12 @@
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-11-05
+
+### 변경
+- 허용된 출퇴근 장소가 **1곳뿐이면 묻지 않고** 자동으로 선택합니다. 이때 기억한 장소는 그대로 둡니다. 그래서 장소가 한 곳인 프로젝트 현장에서는 장소를 묻지 않고, 현장에 다녀와도 본사에서 고른 장소가 유지됩니다.
+- 장소 자동 선택과 기억은 출퇴근 장소 창(퇴근 확인창, 장소 선택 창)에만 적용합니다. 다른 시프티 창의 선택지는 건드리지 않습니다.
+
 ## [1.2.0] - 2026-11-05
 
 본사 외 사업본부나 프로젝트 근무자도 쓸 수 있도록 출퇴근 장소를 정하는 방식을 바꾼 버전입니다. 업데이트하려면 트레이 메뉴에서 **종료**한 뒤 새 파일로 덮어쓰고 실행하세요. 다시 로그인하지 않아도 됩니다.
@@ -61,6 +67,7 @@
 - 부팅 직후 네트워크가 없으면 5초마다 다시 시도합니다.
 - WebView2 런타임이 없으면 오류 창에 설치 링크를 안내합니다.
 
-[Unreleased]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/yenzip/emro-shiftee-clock-widget/releases/tag/v1.1.0
