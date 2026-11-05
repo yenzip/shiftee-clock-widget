@@ -1,6 +1,5 @@
 ﻿# 빌드 + 배포용 zip 생성. 실행: powershell -ExecutionPolicy Bypass -File build.ps1
-# 결과: bin\ShifteeWidget.exe (실행용), dist\ShifteeWidget.zip (배포용)
-# 자동 실행 등록은 exe가 첫 실행 때 직접 함 (트레이 메뉴에서 끄기)
+# 결과: bin\ShifteeWidget.exe (실행용), dist\ShifteeWidget-<버전>.zip (배포용, 버전은 Program.cs의 AssemblyVersion)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $wvVersion = '1.0.4258.31'      # nuget Microsoft.Web.WebView2
@@ -15,7 +14,8 @@ if (-not (Test-Path "$wv\lib\net462\Microsoft.Web.WebView2.Core.dll")) {
     Remove-Item "$wv\pkg.zip"
 }
 
-Get-Process ShifteeWidget -ErrorAction SilentlyContinue | ForEach-Object { $_.Kill(); $_.WaitForExit() }  # 실행 중이면 exe가 잠겨서 빌드 실패
+# bin에서 실행 중이면 exe가 잠겨서 빌드 실패 → 그것만 종료 (다른 곳에 설치해 쓰는 위젯은 그대로)
+Get-Process ShifteeWidget -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$out\*" } | ForEach-Object { $_.Kill(); $_.WaitForExit() }
 New-Item -ItemType Directory -Force $out | Out-Null
 Copy-Item "$wv\lib\net462\Microsoft.Web.WebView2.Core.dll", "$wv\lib\net462\Microsoft.Web.WebView2.WinForms.dll", "$wv\runtimes\win-x64\native\WebView2Loader.dll", "$root\widget.js" $out
 
@@ -25,10 +25,13 @@ Copy-Item "$wv\lib\net462\Microsoft.Web.WebView2.Core.dll", "$wv\lib\net462\Micr
     /r:"$out\Microsoft.Web.WebView2.Core.dll" /r:"$out\Microsoft.Web.WebView2.WinForms.dll" "$root\Program.cs"
 if ($LASTEXITCODE) { throw "build failed" }
 
-# 배포용: dist\ShifteeWidget.zip (풀면 ShifteeWidget 폴더 하나)
+# 배포용: dist\ShifteeWidget-<버전>.zip. 안의 폴더 이름은 버전 없이 ShifteeWidget (업데이트해도 시작 프로그램 바로가기 경로가 안 바뀌게)
+$v = [version](Get-Item "$out\ShifteeWidget.exe").VersionInfo.FileVersion
+$zip = "$root\dist\ShifteeWidget-$($v.Major).$($v.Minor).$($v.Build).zip"
 $stage = "$root\dist\ShifteeWidget"
 Remove-Item "$root\dist" -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item "$out\*" $stage
-Compress-Archive $stage "$root\dist\ShifteeWidget.zip"
-"OK: $out\ShifteeWidget.exe, $root\dist\ShifteeWidget.zip"
+Compress-Archive $stage $zip
+Remove-Item $stage -Recurse -Force
+"OK: $out\ShifteeWidget.exe, $zip"

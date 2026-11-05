@@ -18,7 +18,7 @@ PC를 켜면 화면 오른쪽 위에 작은 카드가 뜨고, **토글 한 번�
 
 ## 설치
 
-1. `ShifteeWidget.zip`의 압축을 풀어 원하는 폴더에 둡니다. **압축을 푼 뒤에 실행해야 합니다.**
+1. `ShifteeWidget-<버전>.zip`(예: `ShifteeWidget-1.4.0.zip`)의 압축을 풀어 원하는 폴더에 둡니다. **압축을 푼 뒤에 실행해야 합니다.** 압축을 풀면 버전 없는 `ShifteeWidget` 폴더가 나옵니다.
 2. `ShifteeWidget.exe`를 실행합니다.
    - 'Windows의 PC 보호' 창이 뜨면 **[추가 정보] → [실행]**을 누릅니다. 서명되지 않은 exe라서 뜨는 경고입니다.
 3. 처음 한 번만 시프티에 로그인합니다. **"로그인 상태 유지"**는 체크된 채로 두세요.
@@ -161,7 +161,7 @@ PC를 켜면 화면 오른쪽 위에 작은 카드가 뜨고, **토글 한 번�
 |---|---|
 | `Program.cs` | 창(WinForms + WebView2): 창 크기·위치, 트레이, 단일 실행, 절전·잠금 해제 새로고침, 삭제. Windows에 스스로 등록하는 동작은 없음(백신 오탐 방지) |
 | `widget.js` | 시프티 페이지에 주입하는 스크립트: 시프티 화면을 숨기고 카드·토글·확인창만 다시 꾸밈 |
-| `build.ps1` | 빌드 → `bin\` (실행용), `dist\ShifteeWidget.zip` (배포용) |
+| `build.ps1` | 빌드 → `bin\` (실행용), `dist\ShifteeWidget-<버전>.zip` (배포용. 버전은 `Program.cs`의 `AssemblyVersion`) |
 | `docs/images/` | README 스크린샷 |
 
 ### 빌드
