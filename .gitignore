@@ -1,0 +1,5 @@
+# 빌드 결과물 (build.ps1이 생성)
+bin/
+dist/
+# WebView2 SDK (build.ps1이 nuget에서 받음)
+lib/
