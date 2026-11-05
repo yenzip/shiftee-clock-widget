@@ -6,7 +6,9 @@
   if (window.__sftWidget) return;
   window.__sftWidget = true;
 
-  var PREFERRED_AREA = 'SK V1'; // 부서 근무지. 출퇴근 장소 목록에 있으면 자동 선택하고 장소 줄을 숨김 (없으면 원래대로 고르게 둠)
+  // 출퇴근 장소 기억: 확인창에서 [출근하기]/[퇴근하기]를 누를 때 고른 장소를 저장하고, 다음부터 목록에 있으면 자동 선택.
+  // 목록은 시프티가 현재 IP에서 허용된 장소만 보여주므로, 근무지가 바뀌어 목록에 없으면 다시 물어본다.
+  var AREA_KEY = 'sftWidgetArea'; // Program.cs AreaKey와 같아야 함 (트레이 '출퇴근 장소 다시 고르기'가 지움)
   var CARD_H = 64;              // Program.cs CompactSize 높이와 같아야 함
 
   var W = 'html.sft-widget ', P = 'html.sft-popup ', BTN = W + 'sft-clock-in-out-button ';
@@ -71,14 +73,14 @@
     P + '.sft-w-out .btn-primary { background: ' + DARK + ' !important; border-color: ' + DARK + ' !important; }' +
     P + '.sft-w-out .btn-primary:hover { background: #111827 !important; }' +
     P + '.modal .btn-tertiary, ' + P + '.modal .btn-secondary { background: #f3f4f6 !important; border-color: #f3f4f6 !important; color: #374151 !important; }' +
-    // 장소 선택(근무지가 SK V1이 아닐 때만 보임): 카드 톤의 칩
+    // 장소 선택(기억한 장소가 없거나 목록에 없을 때만 보임): 카드 톤의 칩
     P + '.modal .sft-radio-container { display: flex !important; flex-wrap: wrap; gap: 6px; margin: 0 !important; }' +
     P + '.modal .sft-radio-label { display: inline-flex !important; align-items: center; margin: 0 6px 6px 0 !important; padding: 5px 10px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 13px; color: #374151; cursor: pointer; }' +
     P + '.modal .sft-radio-label:has(input:checked) { border-color: ' + GREEN + '; background: #f0fdf4; color: #15803d; font-weight: 600; }' +
     P + '.modal .sft-radio-label input { position: absolute !important; opacity: 0 !important; pointer-events: none; }' +
     P + '.modal .sft-radio-label span { margin: 0 !important; }' +
     P + '.modal .sft-clock-out-area, ' + P + '.modal .sft-description { font-size: 12px; color: #6b7280; }' +
-    // SK V1 자동 선택됐으면 장소 관련 줄 전부 숨김
+    // 기억한 장소로 자동 선택됐으면 장소 관련 줄 전부 숨김
     P + '.sft-w-area-auto .modal-body { display: none !important; }' +
     P + '.sft-w-area-auto .modal-footer { padding-top: 16px !important; }' +
     // 오류창
@@ -93,9 +95,12 @@
 
   var DAYS = '일월화수목금토', last = '', t0 = Date.now();
   function pad(n) { return (n < 10 ? '0' : '') + n; }
-  // 출퇴근 장소 목록에 부서 근무지가 있으면 자동 선택하고 장소 줄을 숨김
+  function savedArea() { try { return localStorage.getItem(AREA_KEY); } catch (e) { return null; } }
+  // 기억한 장소가 목록에 있으면 자동 선택하고 장소 줄을 숨김. 없으면(처음, 근무지 바뀜) 그대로 둬서 고르게 함
   function autoArea(modal) {
-    var pick = [].filter.call(modal.querySelectorAll('.sft-radio-label'), function (l) { return l.textContent.indexOf(PREFERRED_AREA) >= 0; })[0];
+    var saved = savedArea();
+    if (!saved) return;
+    var pick = [].filter.call(modal.querySelectorAll('.sft-radio-label'), function (l) { return l.textContent.trim() === saved; })[0];
     if (!pick) return;
     var input = pick.querySelector('input[type=radio]');
     if (input && !input.checked) input.click(); // 시프티(Angular) 클릭 핸들러로 선택값 반영
@@ -178,6 +183,13 @@
     queued = true;
     requestAnimationFrame(function () { queued = false; tick(); });
   }
+  // [출근하기]/[퇴근하기]를 누르는 순간 선택된 장소를 기억 ([닫기]면 기억 안 함)
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('.modal.show .modal-footer .btn-primary');
+    var checked = btn && btn.closest('.modal').querySelector('.sft-radio-label input:checked');
+    if (checked) try { localStorage.setItem(AREA_KEY, checked.closest('.sft-radio-label').textContent.trim()); } catch (err) { }
+  }, true);
+
   new MutationObserver(schedule).observe(document, // 문서 생성 직후라 <html>이 아직 없을 수 있어 document를 관찰
     { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] });
   setInterval(tick, 1000);

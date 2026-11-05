@@ -53,7 +53,7 @@ class ShifteeWidget : Form
         Icon = MakeIcon();
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
-        MaximizeBox = false; // 드래그 영역 더블클릭 시 최대화 방지
+        MaximizeBox = false; // 창 메뉴의 최대화·최소화 항목 비활성 (더블클릭 최대화는 WndProc에서 막음)
         MinimizeBox = false;
         StartPosition = FormStartPosition.Manual;
         using (var g = CreateGraphics()) scale = g.DpiX / 96f;
@@ -71,6 +71,7 @@ class ShifteeWidget : Form
         auto.CheckedChanged += delegate { AutoStart = auto.Checked; };
         tray.ContextMenuStrip.Items.Add(auto);
         tray.ContextMenuStrip.Items.Add("위치 초기화 (오른쪽 위)", null, delegate { SaveAnchor(null); SetMode(modeSize); });
+        tray.ContextMenuStrip.Items.Add("출퇴근 장소 다시 고르기", null, delegate { ForgetArea(); });
         tray.ContextMenuStrip.Items.Add(new ToolStripSeparator());
         tray.ContextMenuStrip.Items.Add("위젯 삭제...", null, delegate { Uninstall(); });
         tray.ContextMenuStrip.Items.Add("종료", null, delegate { quitting = true; Close(); });
@@ -92,6 +93,15 @@ class ShifteeWidget : Form
         if (web.CoreWebView2 == null || (DateTime.Now - lastReload).TotalSeconds < 10) return; // 절전·잠금 해제가 연달아 와도 한 번만
         lastReload = DateTime.Now;
         web.CoreWebView2.Navigate(StartUrl); // 네트워크가 아직이면 NavigationCompleted에서 5초마다 재시도
+    }
+
+    // widget.js가 기억해 둔 출퇴근 장소를 지움 → 다음 출퇴근 때 다시 물어봄
+    const string AreaKey = "sftWidgetArea"; // widget.js AREA_KEY와 같아야 함
+    void ForgetArea()
+    {
+        if (web.CoreWebView2 == null) return;
+        web.CoreWebView2.ExecuteScriptAsync("localStorage.removeItem('" + AreaKey + "')");
+        tray.ShowBalloonTip(3000, AppName, "다음 출퇴근 때 장소를 다시 고릅니다.", ToolTipIcon.Info);
     }
 
     static readonly string StartMenuLnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), AppName + ".lnk");
@@ -146,6 +156,21 @@ class ShifteeWidget : Form
     protected override CreateParams CreateParams
     {
         get { var cp = base.CreateParams; cp.ClassStyle |= 0x20000; /* CS_DROPSHADOW */ return cp; }
+    }
+
+    // 카드(드래그 영역)를 더블클릭하면 창이 전체화면으로 최대화됨. 테두리 없는 창은 MaximizeBox=false로 안 막혀서 메시지 단계에서 차단
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == 0x00A3 /* WM_NCLBUTTONDBLCLK */) return;
+        if (m.Msg == 0x0112 /* WM_SYSCOMMAND */ && (m.WParam.ToInt64() & 0xFFF0) == 0xF030 /* SC_MAXIMIZE */) return;
+        base.WndProc(ref m);
+    }
+
+    // 그 밖의 경로(ShowWindow 등)로 최대화되면 바로 원래 크기로
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        if (WindowState == FormWindowState.Maximized) WindowState = FormWindowState.Normal;
     }
 
     // Windows 11 둥근 모서리 (Windows 10에선 무시됨)
