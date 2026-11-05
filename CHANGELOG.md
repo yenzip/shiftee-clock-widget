@@ -5,6 +5,16 @@
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-11-06
+
+**exe에 아이콘이 생긴** 버전입니다. 기능은 1.4.0과 같습니다.
+
+업데이트하는 방법은 다음과 같습니다.
+1. 트레이 메뉴에서 **종료**합니다.
+2. 새 zip의 `ShifteeWidget` 폴더로 덮어쓰고 실행합니다. 다시 로그인하지 않아도 됩니다.
+
+시작 프로그램 바로가기는 그대로 둬도 됩니다. 바로가기 아이콘이 바로 바뀌지 않으면 Windows가 예전 아이콘을 기억하고 있는 것이니, 바로가기를 다시 만드세요.
+
 ### 변경
 - **`ShifteeWidget.exe`에 아이콘(파란 S)이 생겼습니다.** 탐색기, 시작 프로그램 바로가기, Windows 검색에서 이름 없는 기본 실행 파일 아이콘 대신 위젯 아이콘이 보입니다. 작업 관리자에도 `Shiftee 출퇴근`으로 표시됩니다.
 
@@ -106,7 +116,8 @@ PC를 켤 때 자동 실행은 경우에 따라 다릅니다.
 - 부팅 직후 네트워크가 없으면 5초마다 다시 시도합니다.
 - WebView2 런타임이 없으면 오류 창에 설치 링크를 안내합니다.
 
-[Unreleased]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.1.0...v1.2.0
