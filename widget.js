@@ -239,7 +239,8 @@
       bar = document.createElement('div');
       bar.id = 'sft-widget-bar';
       bar.innerHTML = '<span class="sft-w-time"></span><span class="sft-w-date"></span>';
-      document.body.appendChild(bar);
+      // 맨 앞에: 끌기 영역은 DOM 순서로 계산돼서, 토글보다 뒤에 있으면 스위치의 no-drag를 덮음 → 스위치를 누른 채 조금만 움직여도 토글 대신 창이 끌림
+      document.body.insertBefore(bar, document.body.firstChild);
     }
 
     // 시계·날짜. 시프티 완료/오류 알림(toastr)이 떠 있으면 날짜 자리에 그 문구의 첫 줄
