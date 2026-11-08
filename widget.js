@@ -50,11 +50,13 @@
     // 카드와 확인창 사이엔 구분선 없이 한 장으로 (선이 있으면 창 밑에 창이 붙은 것처럼 보임)
     P + 'sft-clock-in-out-button { pointer-events: none !important; }' + // 확인창 떠 있는 동안 토글 중복 클릭 방지
     P + '#sft-widget-bar, ' + P + 'sft-clock-in-out-button { -webkit-app-region: no-drag; app-region: no-drag; }' +
+    // 확인창 열림 애니메이션(0.3초) 중엔 Bootstrap이 닫기를 무시함 → 위젯이 바로 [출근하기]를 누르면 출근은 되고 창이 안 닫혀 5초 뒤 드러남. 숨겨진 채(compact)일 때도 꺼 둠
+    W + '.modal-dialog { transition: none !important; }' +
     P + '.modal, ' + P + '.modal *, ' + P + '.swal2-container, ' + P + '.swal2-container * { visibility: visible !important; }' +
     P + '.modal { top: ' + CARD_H + 'px !important; height: calc(100% - ' + CARD_H + 'px) !important; padding: 0 !important; overflow: hidden !important; }' +
     // 시프티가 출퇴근 확인창에 min-width: 400px를 걸어 둠 → 카드 폭에 맞춤
     P + '.modal-dialog { margin: 0 !important; max-width: none !important; min-width: 0 !important; width: 100% !important; min-height: 0 !important;' +
-    ' align-items: flex-start !important; transform: none !important; transition: none !important; }' +
+    ' align-items: flex-start !important; transform: none !important; }' +
     // 창 최대 높이를 넘으면(장소가 아주 많을 때) 제목·버튼은 두고 본문(장소 칩)만 스크롤
     P + '.modal-content { max-height: ' + (FULL_H - CARD_H) + 'px; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: #fff !important; font-family: ' + FONT + '; }' +
     P + '.modal-header { border-bottom: 0 !important; padding: 14px 18px 0 !important; }' +
