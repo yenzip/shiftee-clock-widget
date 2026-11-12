@@ -109,19 +109,12 @@ class ShifteeWidget : Form
         tray.ShowBalloonTip(15000, AppName, "ShifteeWidget.exe를 마우스 오른쪽 버튼으로 시작 프로그램 폴더에 끌어다 놓고 '여기에 바로 가기 만들기'를 고르세요.", ToolTipIcon.Info);
     }
 
-    // 트레이 '위젯 삭제': 로그인 정보·저장된 위치·장소 기억과 자동 실행 바로가기를 지우고 종료 (시프티 출퇴근 기록은 그대로)
-    // 숨은 스크립트 없이 위젯 안에서 직접 지움(백신 오탐 방지). 실행 중인 exe가 든 위젯 폴더는 마지막에 사용자가 지움
+    // 트레이 '위젯 삭제': 로그인 정보·저장된 위치·장소 기억을 지우고 종료 (시프티 출퇴근 기록은 그대로)
+    // 숨은 스크립트 없이 위젯 안에서 직접 지움(백신 오탐 방지). 시작 프로그램 바로가기와 실행 중인 exe가 든 위젯 폴더는 마지막에 사용자가 지움
     async void Uninstall()
     {
-        if (MessageBox.Show("위젯을 삭제할까요?\n\n로그인 정보와 자동 실행 바로가기가 지워집니다. 위젯 폴더는 마지막에 직접 지우면 됩니다.\n(시프티 출퇴근 기록에는 영향 없음)",
+        if (MessageBox.Show("위젯을 삭제할까요?\n\n로그인 정보가 지워집니다. 자동 실행 바로가기와 위젯 폴더는 마지막에 열어 드리는 폴더에서 직접 지우면 됩니다.\n(시프티 출퇴근 기록에는 영향 없음)",
                 AppName, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-        string startupLeft = null; // 못 지운 자동 실행 항목 → 마지막 안내창에 알림 (조용히 넘어가면 PC를 켤 때 계속 실행됨)
-        try
-        {
-            foreach (string f in Directory.GetFiles(StartupDir, "*ShifteeWidget*")) // 바로가기 + 실수로 복사해 넣은 exe
-                try { File.Delete(f); } catch (Exception ex) { startupLeft = f + "\n(" + ex.Message + ")"; }
-        }
-        catch (Exception) { }
         try { File.Delete(LegacyStartMenuLnk); } catch (Exception) { }
         try { using (var k = Registry.CurrentUser.OpenSubKey(LegacyRunKey, true)) if (k != null) k.DeleteValue("ShifteeWidget", false); } catch (Exception) { }
 
@@ -143,13 +136,21 @@ class ShifteeWidget : Form
         var outer = Directory.GetParent(folder);
         if (outer != null && outer.Parent != null && outer.Name.StartsWith("ShifteeWidget", StringComparison.OrdinalIgnoreCase) && outer.GetFileSystemInfos().Length == 1)
             folder = outer.FullName;
-        string msg = Directory.Exists(DataDir)
-            ? "로그인 정보를 다 지우지 못했습니다. 이 폴더를 직접 지워 주세요:\n" + DataDir + "\n\n그다음 위젯 폴더를 지우면 끝납니다:\n" + folder
-            : "로그인 정보를 지웠습니다.\n\n마지막으로 위젯 폴더를 지우면 끝납니다:\n" + folder;
-        if (startupLeft != null) msg = "자동 실행 바로가기를 지우지 못했습니다. 직접 지워 주세요:\n" + startupLeft + "\n\n" + msg;
-        MessageBox.Show(msg, AppName);
-        if (startupLeft != null) try { Process.Start("explorer.exe", "\"" + StartupDir + "\""); } catch (Exception) { }
-        try { Process.Start("explorer.exe", "/select,\"" + folder + "\""); } catch (Exception) { }
+        // 사용자가 지울 것을 탐색기에서 선택해 보여 줌. 시작 프로그램 폴더는 위젯이 건드리지 않음(V3가 자동 실행 위치로 지켜봄)
+        var left = new System.Collections.Generic.List<string>();
+        string lines = "";
+        bool dataLeft = Directory.Exists(DataDir);
+        if (dataLeft) { left.Add(DataDir); lines += "\n• 로그인 정보 폴더 " + DataDir; }
+        try
+        {
+            foreach (string f in Directory.GetFiles(StartupDir, "*ShifteeWidget*")) // 바로가기 + 실수로 복사해 넣은 exe
+            { left.Add(f); lines += "\n• 시작 프로그램 폴더의 " + Path.GetFileNameWithoutExtension(f); }
+        }
+        catch (Exception) { }
+        left.Add(folder); lines += "\n• 위젯 폴더 " + Path.GetFileName(folder);
+        MessageBox.Show((dataLeft ? "로그인 정보를 다 지우지 못했습니다." : "로그인 정보를 지웠습니다.")
+            + "\n\n확인을 누르면 위젯이 꺼지고 폴더가 열립니다. 선택된 아래 항목을 지우면 삭제가 끝납니다.\n" + lines, AppName);
+        foreach (string p in left) try { Process.Start("explorer.exe", "/select,\"" + p + "\""); } catch (Exception) { }
         quitting = true;
         Close();
     }
