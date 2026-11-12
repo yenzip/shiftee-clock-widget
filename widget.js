@@ -214,9 +214,21 @@
     btn.click();
     return true;
   }
+  // 토글 중복 클릭 막기: 시프티는 출근 토글만 2초 throttle하고 퇴근 토글은 누를 때마다 퇴근 확인창을 하나씩 새로 만듦.
+  // 위젯이 확인창을 숨긴 채 대신 처리하는 동안(compact)엔 토글이 그대로 눌려서, 두 번 누르면 첫 창으로 퇴근된 뒤
+  // 두 번째 창(장소·[퇴근하기])이 남아 드러남. 직전 토글 2초 안이거나 확인창·알림창이 떠 있는 동안의 토글은 버림
+  var TOGGLE_GUARD_MS = 2000, lastToggle = 0;
+  function clockBusy() {
+    return Date.now() - lastToggle < TOGGLE_GUARD_MS || !!document.querySelector('.modal.show') ||
+      document.body.classList.contains('swal2-shown') || document.documentElement.classList.contains('swal2-shown');
+  }
   document.addEventListener('click', function (e) {
     if (!e.target.closest) return;
-    if (e.target.closest('sft-clock-in-out-button label.sft-switch')) { toggleAt = Date.now(); return; }
+    if (e.target.closest('sft-clock-in-out-button label.sft-switch')) {
+      if (clockBusy()) { e.preventDefault(); e.stopPropagation(); return; } // 캡처 단계에서 막아 시프티 핸들러까지 안 감
+      lastToggle = toggleAt = Date.now();
+      return;
+    }
     // 물어본 장소를 고르고 [출근하기]/[퇴근하기]를 누르면 기억 (장소가 1곳뿐이면 기억을 건드리지 않음)
     var btn = e.target.closest('.modal.show .modal-footer .btn-primary'), modal = btn && btn.closest('.modal');
     if (!modal || AREA_MODALS.indexOf(modal.tagName) < 0 || modal.querySelectorAll('.sft-radio-label').length < 2) return;
