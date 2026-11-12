@@ -139,6 +139,10 @@ class ShifteeWidget : Form
         }
 
         string folder = Application.StartupPath;
+        // Windows '압축 풀기'는 ShifteeWidget-<버전> 폴더 안에 ShifteeWidget 폴더를 하나 더 만듦 → 바깥 폴더에 위젯 폴더만 있으면 바깥 폴더를 지우라고 안내
+        var outer = Directory.GetParent(folder);
+        if (outer != null && outer.Parent != null && outer.Name.StartsWith("ShifteeWidget", StringComparison.OrdinalIgnoreCase) && outer.GetFileSystemInfos().Length == 1)
+            folder = outer.FullName;
         string msg = Directory.Exists(DataDir)
             ? "로그인 정보를 다 지우지 못했습니다. 이 폴더를 직접 지워 주세요:\n" + DataDir + "\n\n그다음 위젯 폴더를 지우면 끝납니다:\n" + folder
             : "로그인 정보를 지웠습니다.\n\n마지막으로 위젯 폴더를 지우면 끝납니다:\n" + folder;
