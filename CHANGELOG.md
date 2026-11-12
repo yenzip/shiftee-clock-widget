@@ -5,6 +5,14 @@
 
 ## [Unreleased]
 
+## [1.4.3] - 2026-11-12
+
+**토글로 출퇴근한 뒤 확인창이 다시 뜨던 문제를 고친** 버전입니다. 기능은 1.4.2와 같습니다.
+
+업데이트하는 방법은 다음과 같습니다.
+1. 트레이 메뉴에서 **종료**합니다.
+2. 새 zip의 `ShifteeWidget` 폴더로 덮어쓰고 실행합니다. 다시 로그인하지 않아도 됩니다.
+
 ### 수정
 - **토글로 출근(퇴근)이 된 뒤 몇 초 지나 카드 아래에 출퇴근 장소와 [출근하기]가 다시 뜨던 문제.** 이제 토글 한 번으로 출퇴근하면 창이 다시 뜨지 않습니다. 위젯이 확인창이 열리는 도중에 [출근하기]를 눌러서, 출근은 기록됐지만 시프티가 창을 닫지 못했던 문제입니다.
 - **토글로 퇴근이 된 뒤 카드 아래에 퇴근 장소와 [퇴근하기]가 다시 뜨던 문제.** 토글을 두 번(더블클릭, 반응이 없어 보여 한 번 더) 누르면 시프티가 퇴근 확인창을 두 개 만들어, 첫 창으로 퇴근된 뒤 두 번째 창이 남았습니다. 이제 토글을 누른 뒤 2초 안이나 확인창이 떠 있는 동안 다시 누른 것은 무시합니다.
@@ -136,7 +144,8 @@ PC를 켤 때 자동 실행은 경우에 따라 다릅니다.
 - 부팅 직후 네트워크가 없으면 5초마다 다시 시도합니다.
 - WebView2 런타임이 없으면 오류 창에 설치 링크를 안내합니다.
 
-[Unreleased]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.4.2...HEAD
+[Unreleased]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.4.3...HEAD
+[1.4.3]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.4.2...v1.4.3
 [1.4.2]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.3.0...v1.4.0
