@@ -5,6 +5,14 @@
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-23
+
+**일정보다 늦게 퇴근하면 근무일정도 수정할 수 있는** 버전입니다.
+
+업데이트하는 방법은 다음과 같습니다.
+1. 트레이 메뉴에서 **종료**합니다.
+2. 새 zip의 `ShifteeWidget` 폴더로 덮어쓰고 실행합니다. 다시 로그인하지 않아도 됩니다.
+
 ### 추가
 - **일정보다 늦게 퇴근하면 근무일정도 수정할지 묻습니다.** 퇴근한 뒤 카드 아래에 "근무일정도 수정하시겠습니까?"가 뜹니다. [수정하기]를 누르면 근무일정 끝 시간을 퇴근 시각으로 바꾸는 근무일정 수정 요청을 보냅니다. 시간은 시프티가 10분 단위로 맞춥니다(17:07 → 17:10). 맞춘 시간이 원래 끝 시간과 같으면(17:03 → 17:00) 묻지 않습니다.
 
@@ -154,7 +162,8 @@ PC를 켤 때 자동 실행은 경우에 따라 다릅니다.
 - 부팅 직후 네트워크가 없으면 5초마다 다시 시도합니다.
 - WebView2 런타임이 없으면 오류 창에 설치 링크를 안내합니다.
 
-[Unreleased]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.4.3...HEAD
+[Unreleased]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.4.3...v1.5.0
 [1.4.3]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.4.2...v1.4.3
 [1.4.2]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/yenzip/emro-shiftee-clock-widget/compare/v1.4.0...v1.4.1
