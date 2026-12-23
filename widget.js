@@ -62,7 +62,8 @@
     P + '.modal-header { border-bottom: 0 !important; padding: 14px 18px 0 !important; }' +
     P + '.modal-header .close { display: none !important; }' +
     P + '.modal-title { font-size: 15px !important; font-weight: 600 !important; letter-spacing: -0.2px; color: #111827 !important; margin: 0 !important; }' +
-    P + '.modal-body { padding: 10px 18px 0 !important; font-size: 13px; color: #374151; min-height: 0; overflow-y: auto; }' +
+    // 한글은 낱말 중간에서 줄을 바꾸지 않고(keep-all), 마지막 줄에 한 낱말만 남지 않게(pretty)
+    P + '.modal-body { padding: 10px 18px 0 !important; font-size: 13px; color: #374151; min-height: 0; overflow-y: auto; word-break: keep-all; text-wrap: pretty; }' +
     P + '.modal-body::-webkit-scrollbar { width: 6px; }' +
     P + '.modal-body::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }' +
     P + '.modal-body p { margin: 0 0 6px !important; }' +
@@ -89,7 +90,7 @@
     P + '.sft-error-alert .swal2-html-container { color: #dc2626 !important; }' +
     P + '.swal2-icon { display: none !important; }' +
     P + '.swal2-title { font-size: 15px !important; font-weight: 600 !important; text-align: left !important; color: #111827 !important; margin: 0 0 6px !important; padding: 0 !important; }' +
-    P + '.swal2-html-container { font-size: 13px !important; text-align: left !important; color: #374151 !important; margin: 0 !important; padding: 0 !important; }' +
+    P + '.swal2-html-container { font-size: 13px !important; text-align: left !important; color: #374151 !important; margin: 0 !important; padding: 0 !important; word-break: keep-all; text-wrap: pretty; }' +
     P + '.swal2-actions { display: grid !important; grid-template-columns: 1fr; gap: 8px; width: 100%; margin: 14px 0 0 !important; }' +
     P + '.swal2-styled { margin: 0 !important; border-radius: 8px !important; font-size: 14px !important; font-weight: 600 !important; padding: 8px 0 !important; box-shadow: none !important; }' +
     // 오류·안내창의 [확인]은 닫기 버튼이라 진회색 (시프티 btn-danger의 빨간 테두리·최소 폭도 해제)
@@ -111,7 +112,7 @@
   var lastRefresh = Date.now();
   function refreshData(force) {
     if (!force && Date.now() - lastRefresh < 20000) return;
-    if (document.querySelector('.modal.show')) return;
+    if (editing || document.querySelector('.modal.show')) return; // 근무일정 수정 요청 양식을 쓰는 중엔 안 함
     var icon = document.querySelector('sft-company-staff-top-nav .fa-sync-alt');
     var btn = icon && icon.closest('a, button');
     if (!btn) return;
@@ -123,6 +124,13 @@
 
   // "출근 가능한 일정이 없습니다" 오류(시프티 정책: 근무일정이 있어야 출근): [근무일정 생성 요청](브라우저에서 시프티 근무일정 화면)을 붙이고,
   // 바로 새로고침해서 방금 다른 곳에서 만든 일정이면 다음 클릭에 출근되게 함
+  // 오류·안내 문구는 문장마다 줄을 바꿈 (좁은 카드에서 "시도해 / 주세요"처럼 끊기지 않게).
+  // 글자만 있는 문구만: 제목·굵은 글씨가 섞인 출근 확인창이나 <br>로 이미 줄을 나눈 문구는 그대로
+  function breakSentences(el) {
+    if (!el || el.children.length || !/[.!?]\s+\S/.test(el.textContent)) return;
+    el.textContent = el.textContent.trim().replace(/([.!?])\s+/g, '$1\n');
+    el.style.whiteSpace = 'pre-line';
+  }
   var NO_SHIFT = /출근 가능한 일정이 없습니다|no available shift/i;
   function enhanceNoShift(popup) {
     if (!popup || popup.querySelector('#sft-w-open-web') || !NO_SHIFT.test(popup.textContent)) return;
@@ -155,19 +163,23 @@
   function recentlySubmitted(el) { return Date.now() - (el.__sftSubmittedAt || 0) < SUBMIT_MS; }
   // 오늘 근무일정이 모두 끝났는지: 위젯 안 시프티 스케줄 화면의 달력에서 오늘 칸("HH:MM - HH:MM")을 읽어 판단.
   // 달력을 못 찾거나, 오늘 칸 날짜가 실제 오늘이 아니거나(자정 지남), 못 읽은 일정이 있으면 false → 확인창 (안전한 쪽)
+  function parseShift(text) { // "08:00 - 17:00" → 분 단위 { start, end }
+    var m = text.match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);
+    return m ? { start: +m[1] * 60 + +m[2], end: +m[3] * 60 + +m[4] } : null;
+  }
   function shiftsOf(cell) {
-    return [].map.call(cell.querySelectorAll('.sft-shift .sft-shift-time'), function (el) {
-      var m = el.textContent.match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);
-      return m ? { start: +m[1] * 60 + +m[2], end: +m[3] * 60 + +m[4] } : null;
-    });
+    return [].map.call(cell.querySelectorAll('.sft-shift .sft-shift-time'), function (el) { return parseShift(el.textContent); });
+  }
+  function todayCell() { // 달력의 오늘 칸. 없거나 칸 날짜가 실제 오늘이 아니면(자정 지남) null
+    var cell = document.querySelector('sft-staff-month-scheduler-calendar .sft-day.sft-today');
+    var date = cell && cell.querySelector('.sft-shift-cell-date'), dm = date && date.textContent.match(/(\d{1,2})\s*$/); // "5" 또는 "11/1"
+    return dm && +dm[1] === new Date().getDate() ? cell : null;
   }
   function todaysShiftsAllOver() {
     var days = [].slice.call(document.querySelectorAll('sft-staff-month-scheduler-calendar .sft-day'));
-    var cell = document.querySelector('sft-staff-month-scheduler-calendar .sft-day.sft-today'), i = days.indexOf(cell);
-    if (i < 1) return false; // 달력 또는 어제 칸 없음
-    var date = cell.querySelector('.sft-shift-cell-date'), dm = date && date.textContent.match(/(\d{1,2})\s*$/); // "5" 또는 "11/1"
+    var cell = todayCell(), i = days.indexOf(cell);
+    if (i < 1) return false; // 달력·어제 칸이 없거나 오늘 칸 날짜가 다름
     var now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
-    if (!dm || +dm[1] !== now.getDate()) return false;
     var today = shiftsOf(cell), yesterday = shiftsOf(days[i - 1]);
     if (today.concat(yesterday).indexOf(null) >= 0) return false;
     // 오늘 일정은 끝 시간까지(자정 넘는 일정은 아직 안 끝남), 어제 시작해 자정 넘은 일정은 오늘 끝 시간까지
@@ -219,7 +231,7 @@
   // 두 번째 창(장소·[퇴근하기])이 남아 드러남. 직전 토글 2초 안이거나 확인창·알림창이 떠 있는 동안의 토글은 버림
   var TOGGLE_GUARD_MS = 2000, lastToggle = 0;
   function clockBusy() {
-    return Date.now() - lastToggle < TOGGLE_GUARD_MS || !!document.querySelector('.modal.show') ||
+    return editing || Date.now() - lastToggle < TOGGLE_GUARD_MS || !!document.querySelector('.modal.show') ||
       document.body.classList.contains('swal2-shown') || document.documentElement.classList.contains('swal2-shown');
   }
   document.addEventListener('click', function (e) {
@@ -235,6 +247,108 @@
     var checked = modal.querySelector('.sft-radio-label input:checked');
     if (checked) try { localStorage.setItem(AREA_KEY, checked.closest('.sft-radio-label').textContent.trim()); } catch (err) { }
   }, true);
+
+  // ── 늦게 퇴근하면 근무일정 수정 ──
+  // 시프티 완료 문구 "퇴근했습니다. (17:07)"의 시각이 오늘 근무일정 끝보다 늦으면 "근무일정도 수정하시겠습니까?"를 묻고,
+  // [수정하기]를 누르면 끝 시간을 퇴근 시각으로 바꾸는 '근무일정 수정 요청'을 대신 보냄 (승인 없이 바로 반영되는 회사).
+  // 끝 시간은 시프티 입력칸이 10분 단위로 맞춤(17:03 → 17:00, 17:07 → 17:10). 원래 끝 시간과 같아지면 [다음]이 꺼져 있어 묻지 않음.
+  // 순서: 달력의 오늘 일정 → [수정 요청 ▾] 단일 근무일정 수정 → 끝 시간 입력 → (확인창) → [다음: 승인권자 선택] → [보내기]
+  // (요청 사유·승인권자·참조자는 안 넣음. 단일 수정은 사유가 선택). 확인창 말고는 카드만 보임
+  // shortcut: 오늘 일정이 하나이고 자정을 넘지 않을 때만, 하루 일정이 여럿이거나 야간 근무가 생기면 대상 일정 고르는 규칙 추가
+  var editing = false, note = null; // note: 카드 날짜 자리에 잠깐 띄울 결과 { text, cls, until }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  async function waitFor(fn, ms) { // fn()이 값을 줄 때까지 기다림 (기본 10초, 넘으면 실패)
+    var end = Date.now() + (ms || 10000), v;
+    while (!(v = fn())) { if (Date.now() > end) throw new Error('timeout'); await sleep(200); }
+    return v;
+  }
+  function byText(sel, text) { return [].find.call(document.querySelectorAll(sel), function (e) { return e.textContent.trim() === text; }); }
+  function setTime(input, v) { // 시프티 시간 입력칸에 직접 친 것처럼 (blur 때 시프티가 10분 단위로 맞춤)
+    input.focus();
+    input.value = v;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    input.blur();
+    input.dispatchEvent(new Event('blur'));
+  }
+  function lateShift(min) { // 오늘 일정이 하나이고 퇴근 시각(min, 분)이 그 끝보다 늦으면 그 일정
+    var cell = todayCell(), s = cell ? shiftsOf(cell) : [];
+    return s.length === 1 && s[0] && s[0].end > s[0].start && min > s[0].end ? s[0] : null;
+  }
+  var ASK_ID = 'sft-w-ask';
+  function askEdit() { // 퇴근 확인창과 같은 모양으로 카드 아래에 묻고 누른 버튼을 기다림 ([수정하기] → true, [닫기] → false)
+    return new Promise(function (resolve) {
+      var m = document.createElement('div');
+      m.id = ASK_ID;
+      m.className = 'modal fade show';
+      m.style.display = 'block';
+      m.innerHTML = '<div class="modal-dialog modal-sm"><div class="modal-content"><div class="modal-header"><h4 class="modal-title"></h4></div>' +
+        '<div class="modal-footer"><button type="button" class="btn btn-lg btn-tertiary">닫기</button><button type="button" class="btn btn-lg btn-primary">수정하기</button></div></div></div>';
+      // 시프티 퇴근 확인창과 같은 h4 > h3 > b (innerHTML로 넣으면 브라우저가 h3를 h4 밖으로 빼서 글자 크기가 달라짐)
+      var h3 = document.createElement('h3');
+      h3.appendChild(document.createElement('b')).textContent = '근무일정도 수정하시겠습니까?';
+      m.querySelector('.modal-title').appendChild(h3);
+      m.addEventListener('click', function (e) {
+        var btn = e.target.closest('.modal-footer .btn');
+        if (!btn) return;
+        m.remove();
+        resolve(btn.classList.contains('btn-primary'));
+      });
+      var bar = document.getElementById('sft-widget-bar'); // 카드 바로 뒤: tick이 이 창을 먼저 잡도록
+      document.body.insertBefore(m, bar ? bar.nextSibling : document.body.firstChild);
+    });
+  }
+  async function requestShiftEdit(shift, hh, mm) {
+    var back = location.href;
+    editing = true;
+    try {
+      await waitFor(function () { return !document.querySelector('.modal.show'); }); // 퇴근 확인창이 닫힌 뒤
+      todayCell().querySelector('.sft-shift.sft-event').click(); // 근무일정 팝오버
+      var clickedAt = 0;
+      var ins = await waitFor(function () { // 단일 수정 화면: 오늘 일정이 골라져 있고 끝 시간이 채워짐
+        // 페이지를 연 뒤 처음 누른 [단일 근무일정 수정]은 시프티가 무시함 → 팝오버가 열려 있는 동안 1초마다 다시 누름
+        var li = byText('sft-material-popover .sft-popover-container[style*="block"] li.dropdown-item', '단일 근무일정 수정');
+        if (li && Date.now() - clickedAt > 1000) { clickedAt = Date.now(); li.click(); }
+        var sel = document.querySelector('sft-send-edit-shifts-request-page sft-select[formcontrolname=shift_id] .dropdown-toggle');
+        var s = sel && parseShift(sel.textContent);
+        var i = document.querySelectorAll('sft-send-edit-shifts-request-page sft-time-picker-with-interval[formcontrolname=end_time] input');
+        return s && s.start === shift.start && s.end === shift.end && i.length === 2 && i[0].value && i;
+      });
+      setTime(ins[0], hh);
+      setTime(ins[1], mm);
+      await sleep(500);
+      var next = document.querySelector('.sft-page-header .btn-primary');
+      if (next.disabled) return; // 10분 단위로 맞추니 원래 끝 시간과 같음 → 요청할 것 없음
+      var end = ins[0].value + ':' + ins[1].value;
+      if (!(await askEdit())) return; // [닫기] → 아무 것도 보내지 않음
+      next.click();
+      var send = await waitFor(function () {
+        var b = document.querySelector('sft-review-request-modal.show .modal-footer .btn-primary');
+        return b && !b.disabled && !b.classList.contains('disabled') && b;
+      });
+      var before = [].slice.call(document.querySelectorAll('#toast-container .toast'));
+      send.click();
+      var t = await waitFor(function () {
+        return [].find.call(document.querySelectorAll('#toast-container .toast'), function (x) { return before.indexOf(x) < 0; });
+      }, 15000);
+      // 시프티 오류 문구는 그대로 카드에 나옴
+      if (!/toast-(error|warning)/.test(t.className)) note = { text: '근무일정을 수정했습니다. (' + end + ')', cls: 'sft-w-ok', until: Date.now() + 8000 };
+    } catch (e) {
+      console.warn('[위젯] 근무일정 수정 요청 실패', e); // 어느 단계에서 멈췄는지 (디버그 포트로 볼 때)
+      note = { text: '근무일정을 수정하지 못했습니다.', cls: 'sft-w-bad', until: Date.now() + 8000 };
+    } finally {
+      var pop = document.querySelector('sft-material-popover .sft-popover-container[style*="block"] .close'); // 팝오버에서 멈췄으면 닫음
+      if (pop) pop.click();
+      if (location.pathname !== new URL(back).pathname) { // 스케줄 화면으로 (달력이 있어야 다음 퇴근 판단이 됨)
+        var close = document.querySelector('sft-review-request-modal.show .modal-footer .btn-tertiary');
+        if (close) { close.click(); await sleep(500); }
+        var x = document.querySelector('.sft-page-header button.close');
+        if (x) x.click();
+        try { await waitFor(function () { return location.pathname === new URL(back).pathname; }, 5000); } catch (e) { location.href = back; }
+      }
+      editing = false;
+    }
+  }
 
   function tick() {
     if (!document.head || !document.body) return;
@@ -272,7 +386,14 @@
       first = first.trim().replace(/^성공적으로\s*/, '');
       if (first) sub = first;
       cls = /toast-(error|warning)/.test(toast.className) ? 'sft-w-bad' : 'sft-w-ok';
+      var out = first.match(/퇴근했습니다\.?\s*\((\d{1,2}):(\d{2})\)/), late;
+      if (out && !toast.__sftLateChecked && !editing) {
+        toast.__sftLateChecked = true;
+        late = lateShift(+out[1] * 60 + +out[2]);
+        if (late) requestShiftEdit(late, pad(+out[1]), out[2]);
+      }
     }
+    if (note && Date.now() < note.until) { sub = note.text; cls = note.cls; }
     if (bar.firstChild.textContent !== time) bar.firstChild.textContent = time;
     if (bar.lastChild.textContent !== sub) bar.lastChild.textContent = sub;
     if (bar.className !== cls) bar.className = cls;
@@ -293,20 +414,22 @@
       if (sp && autoConfirmSwal(sp)) swal = null; // 토글 한 번으로: 출근 확인은 위젯이 대신 누름
       else {
         enhanceNoShift(sp);
+        breakSentences(sp && sp.querySelector('.swal2-html-container'));
         if (sp) sp.classList.toggle('sft-w-in', !!sc && sc.textContent.indexOf('출근') >= 0); // 출근 확인 버튼은 초록
       }
     }
     if (modal && autoConfirmModal(modal)) modal = null; // 토글 한 번으로: 확인창은 위젯이 대신 누름 (물어볼 장소가 있을 때만 보임)
     if (modal) {
-      var pb = modal.querySelector('.modal-footer .btn-primary'); // 퇴근 버튼은 진회색
-      modal.classList.toggle('sft-w-out', !!pb && pb.textContent.indexOf('퇴근') >= 0);
+      var pb = modal.querySelector('.modal-footer .btn-primary'); // 퇴근 버튼과 위젯의 [수정하기]는 진회색
+      modal.classList.toggle('sft-w-out', !!pb && pb.textContent.indexOf('퇴근') >= 0 || modal.id === ASK_ID);
     }
     var box = modal ? modal.querySelector('.modal-content') : swal ? swal.querySelector('.swal2-popup') : null;
     // 토글이 없는 화면(로그인, 8초 지나도 안 뜨는 회사선택 등)이나 큰 양식 모달은 원래 화면. 로딩 중엔 카드 유지(새로고침 때 깜빡임 방지)
     var noToggle = !document.querySelector('sft-clock-in-out-button') &&
       (/\/accounts\//.test(location.pathname) || Date.now() - t0 > 8000);
     var big = modal && modal.querySelector('.modal-lg, .modal-xl');
-    var mode = noToggle || big ? 'full' : box ? 'popup' : 'compact';
+    // 근무일정 수정 중엔 카드만 (위젯이 묻는 확인창이 떠 있을 때는 그 창도)
+    var mode = editing && !document.getElementById(ASK_ID) ? 'compact' : noToggle || big ? 'full' : box ? 'popup' : 'compact';
     var html = document.documentElement;
     html.classList.toggle('sft-widget', mode !== 'full');
     html.classList.toggle('sft-popup', mode === 'popup');
